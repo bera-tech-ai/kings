@@ -143,7 +143,7 @@ footer{color:#5b6b88;text-align:center;padding:10px 16px 110px;font-size:13px}
 <nav class="bottomnav" id="bottomnav"></nav>
 <script>
 const app=document.getElementById('app');
-const VIEWS=[['home','Scores'],['live','Live'],['fixtures','Fixtures'],['results','Results'],['standings','Table'],['teams','Teams'],['scorers','Scorers'],['centre','Centre'],['streams','Watch'],['channels','TV'],['search','Search'],['more','More sports'],['api','API proof']];
+const VIEWS=[['home','Scores'],['live','Live'],['fixtures','Fixtures'],['results','Results'],['standings','Table'],['teams','Teams'],['scorers','Scorers'],['centre','Centre'],['streams','Watch'],['news','News'],['highlights','Highlights'],['replays','Replays'],['channels','TV'],['search','Search'],['more','More sports'],['api','API proof']];
 const FLAGS={'eng':'🏴󠁧󠁢󠁥󠁮󠁧󠁿','esp':'🇪🇸','ita':'🇮🇹','ger':'🇩🇪','fra':'🇫🇷','ned':'🇳🇱','por':'🇵🇹','ken':'🇰🇪','sco':'🏴󠁧󠁢󠁳󠁣󠁴󠁿','tur':'🇹🇷','bel':'🇧🇪','bra':'🇧🇷','arg':'🇦🇷','usa':'🇺🇸','mex':'🇲🇽','sau':'🇸🇦','aus':'🇦🇺','jpn':'🇯🇵','kor':'🇰🇷','ind':'🇮🇳','rsa':'🇿🇦','nga':'🇳🇬','gha':'🇬🇭','egy':'🇪🇬','mar':'🇲🇦','uefa':'⭐','fifa':'🌍','caf':'🌍','conmebol':'🌎','concacaf':'🌎','afc':'🌏'};
 const flagFor=slug=>FLAGS[String(slug||'').split('.')[0]]||'⚽';
 let league=localStorage.getItem('bs-league')||'all';
@@ -466,9 +466,38 @@ window.moreSport=async(sport,lg,name,btn)=>{
  const sec=(t,d)=>`<h1 class="page" style="font-size:19px;margin-top:16px">${name} ${t}</h1>`+grouped(d?.matches||[],'Nothing here right now.');
  v.innerHTML=sec('live',live.value)+sec('fixtures',fix.value)+sec('results',res.value);
 };
+
+const mediaTabs=cur=>`<div class="pills">${[['news','News'],['highlights','Highlights'],['replays','Replays']].map(t=>`<button class="pill ${t[0]==cur?'on':''}" onclick="location.hash='#/${t[0]}'">${t[1]}</button>`).join('')}</div>`;
+async function viewNews(){
+ app.innerHTML=`<h1 class="page">Football News</h1>${mediaTabs('news')}<div id="v">${skelGroups(1,6)}</div>`;
+ const lg=league=='all'?'eng.1':league;
+ const d=await api('/api/sports/news?league='+lg+'&limit=30');
+ document.getElementById('v').innerHTML=(d.articles||[]).length?d.articles.map(a=>`
+  <a class="group" style="display:flex;gap:12px;padding:12px;text-decoration:none;color:inherit" href="${esc(a.url||'#')}" target="_blank" rel="noopener">
+   <div style="flex:1;min-width:0"><b style="font-size:15px;line-height:1.35">${esc(a.title)}</b>
+   <p class="sub" style="margin:5px 0">${esc((a.description||'').slice(0,160))}</p>
+   <small class="sub">${esc(a.source||d.name||'Latest')} · ${a.published?new Date(a.published).toLocaleDateString():''}</small></div>
+   ${a.image?`<img src="${esc(a.image)}" alt="" loading="lazy" style="width:110px;height:78px;object-fit:cover;border-radius:10px;flex:none">`:''}</a>`).join('')
+  :`<div class="empty"><b>No news right now</b>Try another league.</div>`;
+}
+async function viewVideos(kind){
+ const title=kind=='highlights'?'Highlights':'Full Match Replays';
+ app.innerHTML=`<h1 class="page">${title}</h1>${mediaTabs(kind)}<div id="v">${skelGroups(1,6)}</div>`;
+ const lg=league=='all'?'eng.1':league;
+ const d=await api(`/api/sports/${kind}?league=`+lg);
+ document.getElementById('v').innerHTML=(d.videos||[]).length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">`+
+  d.videos.map(v=>`<div class="group" style="margin:0">
+   <div style="position:relative;cursor:pointer" onclick="this.innerHTML='<iframe src=\\'${esc(v.embed)}?autoplay=1\\' style=\\'width:100%;aspect-ratio:16/9;border:0;display:block\\' allow=\\'autoplay;encrypted-media;fullscreen\\' allowfullscreen></iframe>'">
+   <img src="${esc(v.thumbnail)}" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block">
+   <span style="position:absolute;inset:0;display:grid;place-items:center;font-size:42px;color:#fff;text-shadow:0 2px 12px #000">▶</span>
+   ${v.duration?`<span style="position:absolute;right:8px;bottom:8px;background:#000c;padding:2px 7px;border-radius:7px;font-size:12px;font-weight:800">${esc(v.duration)}</span>`:''}</div>
+   <div style="padding:11px 13px"><b style="font-size:14.5px;line-height:1.35">${esc(v.title)}</b>
+   <div class="sub" style="margin-top:4px">${esc(v.channel||'')}</div></div></div>`).join('')+`</div>`
+  :`<div class="empty"><b>No ${kind} right now</b>Try another league.</div>`;
+}
 async function viewApi(){
  app.innerHTML=`<h1 class="page">API proof</h1><p class="sub">Every Bera Sports endpoint, tested live through this site.</p><div id="v">${skelGroups(1,8)}</div>`;
- const tests=['/api/sports/','/api/sports/live','/api/sports/fixtures','/api/sports/results','/api/sports/leagues','/api/sports/standings?league=eng.1','/api/sports/teams?league=eng.1','/api/sports/scorers?league=eng.1','/api/sports/leaders?league=eng.1','/api/sports/search?q=Arsenal','/api/sports/centre/live','/api/sports/channels','/api/sports/channels/search?q=beIN','/api/sports/streams','/api/sports/streams/live','/api/sports/basketball/nba/fixtures','/api/sports/football/nfl/fixtures','/api/sports/baseball/mlb/fixtures','/api/sports/hockey/nhl/fixtures','/api/sports/mma/ufc/fixtures'];
+ const tests=['/api/sports/','/api/sports/live','/api/sports/fixtures','/api/sports/results','/api/sports/leagues','/api/sports/standings?league=eng.1','/api/sports/teams?league=eng.1','/api/sports/scorers?league=eng.1','/api/sports/leaders?league=eng.1','/api/sports/search?q=Arsenal','/api/sports/centre/live','/api/sports/channels','/api/sports/channels/search?q=beIN','/api/sports/streams','/api/sports/streams/live','/api/sports/news?league=eng.1','/api/sports/highlights?league=eng.1','/api/sports/replays?league=eng.1','/api/sports/basketball/nba/fixtures','/api/sports/football/nfl/fixtures','/api/sports/baseball/mlb/fixtures','/api/sports/hockey/nhl/fixtures','/api/sports/mma/ufc/fixtures'];
  const rows=await Promise.all(tests.map(async p=>{const t0=performance.now();
   try{const d=await api(p,0);return `<tr><td><code>GET ${esc(p)}</code></td><td class="ok">200 ✓</td><td>${Math.round(performance.now()-t0)}ms</td><td>${esc(d.count??d.returned??'')}</td></tr>`}
   catch(e){return `<tr><td><code>GET ${esc(p)}</code></td><td class="bad">${esc(e.message)}</td><td>${Math.round(performance.now()-t0)}ms</td><td></td></tr>`}}));
@@ -500,6 +529,9 @@ async function render(){
   else if(view=='streams')await viewStreams();
   else if(view=='watch')await viewWatch(parts[1],params);
   else if(view=='channels')await viewChannels();
+  else if(view=='news')await viewNews();
+  else if(view=='highlights')await viewVideos('highlights');
+  else if(view=='replays')await viewVideos('replays');
   else if(view=='search')viewSearch();
   else if(view=='more')await viewMore();
   else if(view=='more-menu')viewMoreMenu();
