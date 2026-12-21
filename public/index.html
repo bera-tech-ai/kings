@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bera Sports — Live Scores, Fixtures, Streams</title><meta name="description" content="Live football scores, fixtures, standings, teams, match centre and sports channels powered by Bera Sports API.">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial;background:#070b14;color:#eef2ff}
+a{color:inherit;text-decoration:none}header{position:sticky;top:0;z-index:9;background:rgba(7,11,20,.92);backdrop-filter:blur(12px);border-bottom:1px solid #1e293b}
+.nav{max-width:1180px;margin:auto;display:flex;gap:18px;align-items:center;padding:14px 18px}.logo{font-weight:900;font-size:22px}.logo b{color:#e11d48}
+.nav nav{display:flex;gap:14px;overflow:auto;font-size:14px;color:#cbd5e1}.nav nav a{white-space:nowrap;cursor:pointer}.nav nav a.on{color:#fff;border-bottom:2px solid #e11d48}
+main{max-width:1180px;margin:auto;padding:22px 18px 90px}.hero{padding:34px 0 18px}.hero h1{font-size:clamp(34px,6vw,64px);line-height:1;margin:0}.hero p{color:#94a3b8;max-width:680px}
+.pill{display:inline-block;background:#111827;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-size:12px;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:16px}
+.card h3{margin:0 0 8px}.muted{color:#94a3b8;font-size:13px}.live{color:#fb7185;font-weight:800}.score{font-size:28px;font-weight:900}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.team{display:flex;gap:10px;align-items:center}.team img{width:34px;height:34px;object-fit:contain}
+input,select,button{background:#0f172a;color:#fff;border:1px solid #334155;border-radius:10px;padding:11px 13px;font-size:15px}button{background:#e11d48;border:0;cursor:pointer;font-weight:700}button.ghost{background:#1e293b}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.toolbar input{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px;border-bottom:1px solid #1e293b;text-align:left}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:16px}.empty{padding:28px;text-align:center;color:#94a3b8;border:1px dashed #334155;border-radius:16px}
+.tabs{display:flex;gap:8px;overflow:auto;margin:14px 0}.tabs button{background:#1e293b}.tabs button.on{background:#e11d48}
+pre{white-space:pre-wrap;word-break:break-word;background:#020617;padding:14px;border-radius:12px;max-height:420px;overflow:auto;font-size:12px}
+footer{color:#64748b;text-align:center;padding:30px}.spin{padding:30px;text-align:center;color:#94a3b8}
+@media(max-width:640px){.grid{grid-template-columns:1fr}.nav nav{font-size:13px}}
+</style></head><body>
+<header><div class="nav"><a class="logo" href="#/live">Bera <b>Sports</b></a><nav id="nav"></nav></div></header>
+<main id="app"><div class="spin">Loading Bera Sports…</div></main>
+<footer>Powered by <a href="https://beratech.loc.cc">Bera Sports API</a> · Streams best-effort, never guaranteed for a specific match.</footer>
+<script>
+const app=document.getElementById('app');
+const views=[['live','Live'],['fixtures','Fixtures'],['results','Results'],['leagues','Leagues'],['standings','Standings'],['teams','Teams'],['scorers','Scorers'],['centre','Match Centre'],['streams','Streams'],['channels','Channels'],['search','Search'],['more','More Sports'],['api','API Proof']];
+let league='eng.1',date=new Date().toISOString().slice(0,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path){const r=await fetch('/api/proxy?path='+encodeURIComponent(path));const d=await r.json().catch(()=>({error:'Bad response'}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d}
+function nav(cur){document.getElementById('nav').innerHTML=views.map(v=>`<a class="${v[0]==cur?'on':''}" href="#/${v[0]}">${v[1]}</a>`).join('')}
+function hero(t,s){return `<section class="hero"><span class="pill">● Bera Sports API · Premium</span><h1>${t}</h1><p>${s}</p></section>`}
+function matchCard(m){const h=m.homeTeam||m.home||{},a=m.awayTeam||m.away||{};
+ const hn=h.name||m.homeName||'Home',an=a.name||m.awayName||'Away';
+ return `<article class="card"><div class="row"><span class="muted">${esc(m.league||'Football')}</span><span class="${m.live?'live':'muted'}">${m.live?'● LIVE '+esc(m.minute||m.status||''):esc(m.status||m.date||'')}</span></div>
+ <div class="row" style="margin:14px 0"><div class="team">${h.logo?`<img src="${esc(h.logo)}">`:''}<b>${esc(hn)}</b></div><span class="score">${esc(m.homeScore??h.score??'-')}</span></div>
+ <div class="row"><div class="team">${a.logo?`<img src="${esc(a.logo)}">`:''}<b>${esc(an)}</b></div><span class="score">${esc(m.awayScore??a.score??'-')}</span></div>
+ <div class="toolbar"><button onclick="location.hash='#/match/${m.id}?league=${league}&home=${encodeURIComponent(hn)}&away=${encodeURIComponent(an)}'">Match centre</button>
+ <button class="ghost" onclick="location.hash='#/watch/${m.id}?home=${encodeURIComponent(hn)}&away=${encodeURIComponent(an)}'">Watch</button></div></article>`}
+function list(matches,empty){return matches&&matches.length?`<div class="grid">${matches.map(matchCard).join('')}</div>`:`<div class="empty">${empty}</div>`}
+async function leagueSelect(){try{const d=await api('/api/sports/leagues');return `<select onchange="league=this.value;render()">${d.leagues.map(l=>`<option value="${l.slug}" ${l.slug==league?'selected':''}>${esc(l.name)}</option>`).join('')}</select>`}catch(e){return ''}}
+function player(url){setTimeout(()=>{const v=document.getElementById('vid');if(!v||!url)return;
+ if(v.canPlayType('application/vnd.apple.mpegurl'))v.src=url;else if(window.Hls&&Hls.isSupported()){const h=new Hls();h.loadSource(url);h.attachMedia(v)}else v.src=url},50);
+ return `<video id="vid" controls autoplay playsinline></video>`}
+function streamList(streams){const s=(streams||[]).filter(x=>x.url||x.stream||x.playPath);
+ if(!s.length)return '<div class="empty">No stream available right now. Streams appear at kickoff.</div>';
+ const first=s.find(x=>x.alive!==false)||s[0];const url=first.url||first.stream||first.playPath;
+ return player(url)+`<div class="grid" style="margin-top:14px">${s.map((x,i)=>`<div class="card"><h3>${esc(x.name||x.title||('Stream '+(i+1)))}</h3><p class="muted">${x.alive?'Health-probed alive':'Not probed alive'} ${esc(x.quality||x.format||'')}</p><button onclick="playUrl('${esc(x.url||x.stream||x.playPath)}')">Play</button></div>`).join('')}</div>`}
+window.playUrl=url=>{const v=document.getElementById('vid');if(!v)return;if(window.Hls&&Hls.isSupported()&&url.includes('.m3u8')){const h=new Hls();h.loadSource(url);h.attachMedia(v)}else v.src=url;v.play().catch(()=>{})};
+async function render(){
+ const hash=location.hash.replace('#/','')||'live';const [view,qs]=hash.split('?');const q=new URLSearchParams(qs||'');
+ const parts=view.split('/');nav(parts[0]);app.innerHTML='<div class="spin">Loading…</div>';
+ try{
+  if(view=='live'){const d=await api('/api/sports/live');app.innerHTML=hero('Live scores','Real-time football from Bera Sports API.')+list(d.matches,'No football matches live right now. Check Fixtures or Streams.')}
+  else if(view=='fixtures'||view=='results'){const sel=await leagueSelect();const d=await api(`/api/sports/${view}?date=${date}&league=${league}`);
+   app.innerHTML=hero(view=='fixtures'?'Fixtures':'Results','By date and league.')+`<div class="toolbar"><input type="date" value="${date}" onchange="date=this.value;render()">${sel}</div>`+list(d.matches,'No matches for this date/league.')}
+  else if(view=='leagues'){const d=await api('/api/sports/leagues');app.innerHTML=hero('Leagues',d.count+' leagues incl. Kenya Premier League.')+`<div class="grid">${d.leagues.map(l=>`<div class="card"><h3>${esc(l.name)}</h3><p class="muted">${esc(l.slug)}</p><button onclick="league='${l.slug}';location.hash='#/fixtures'">Fixtures</button> <button class="ghost" onclick="league='${l.slug}';location.hash='#/standings'">Table</button></div>`).join('')}</div>`}
+  else if(view=='standings'){const sel=await leagueSelect();const d=await api('/api/sports/standings?league='+league);
+   app.innerHTML=hero('Standings',esc(d.name))+`<div class="toolbar">${sel}</div>`+(d.groups||[]).map(g=>`<div class="card" style="margin-bottom:14px"><h3>${esc(g.name||'Table')}</h3><div style="overflow:auto"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${g.table.map(r=>`<tr><td>${r.position}</td><td><a href="#/team/${r.team.id}">${esc(r.team.name)}</a></td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.goalDifference}</td><td><b>${r.points}</b></td></tr>`).join('')}</table></div></div>`).join('')}
+  else if(view=='teams'){const sel=await leagueSelect();const d=await api('/api/sports/teams?league='+league);
+   app.innerHTML=hero('Teams',esc(league))+`<div class="toolbar">${sel}</div><div class="grid">${d.teams.map(t=>`<div class="card"><div class="team">${t.logo?`<img src="${esc(t.logo)}">`:''}<h3>${esc(t.name)}</h3></div><p class="muted">${esc(t.abbreviation||'')}</p><button onclick="location.hash='#/team/${t.id}'">Team page</button></div>`).join('')}</div>`}
+  else if(parts[0]=='team'){const id=parts[1];const [t,f,r]=await Promise.all([api(`/api/sports/team/${id}?league=${league}`),api(`/api/sports/team/${id}/fixtures?league=${league}`),api(`/api/sports/team/${id}/roster?league=${league}`)]);
+   app.innerHTML=hero(esc(t.team.name||'Team'),esc(t.team.record||t.team.standingSummary||''))+`<h2>Fixtures</h2>`+list(f.matches,'No fixtures.')+`<h2 style="margin-top:28px">Roster (${r.count})</h2><div class="grid">${(r.players||[]).map(p=>`<div class="card"><h3>${esc(p.name)}</h3><p class="muted">#${esc(p.jersey||'-')} · ${esc(p.position||'')} · ${esc(p.nationality||'')}</p></div>`).join('')||'<div class="empty">No roster.</div>'}</div>`}
+  else if(parts[0]=='match'){const id=parts[1];if(q.get('league'))league=q.get('league');
+   const [m,e,l,s,h]=await Promise.all([api(`/api/sports/match/${id}?league=${league}`),api(`/api/sports/match/${id}/events?league=${league}`),api(`/api/sports/match/${id}/lineups?league=${league}`),api(`/api/sports/match/${id}/stats?league=${league}`),api(`/api/sports/match/${id}/h2h?league=${league}`)]);
+   app.innerHTML=hero('Match centre',esc(m.venue?.name||''))+(m.match?list([m.match],''):'')+
+   `<div class="toolbar"><button onclick="location.hash='#/watch/${id}?home=${encodeURIComponent(q.get('home')||'')}&away=${encodeURIComponent(q.get('away')||'')}'">Watch streams</button></div>
+    <h2>Events</h2>${(e.events||[]).length?`<div class="grid">${e.events.map(x=>`<div class="card"><b>${esc(x.minute||'')}</b> ${esc(x.type||'')}<p class="muted">${esc(x.text||'')}</p></div>`).join('')}</div>`:'<div class="empty">No events yet.</div>'}
+    <h2>Lineups</h2><div class="grid">${(l.lineups||[]).map(x=>`<div class="card"><h3>${esc(x.team.name)} ${esc(x.formation||'')}</h3>${x.players.map(p=>`<div class="row"><span>${esc(p.name)}</span><span class="muted">${esc(p.position||'')}</span></div>`).join('')}</div>`).join('')||'<div class="empty">No lineups yet.</div>'}</div>
+    <h2>Stats</h2><pre>${esc(JSON.stringify(s.stats,null,2))}</pre>
+    <h2>Head to head</h2>`+list(h.headToHead,'No head-to-head history.')}
+  else if(parts[0]=='watch'){const id=parts[1];const d=await api(`/api/sports/match/${id}/streams?home=${encodeURIComponent(q.get('home')||'')}&away=${encodeURIComponent(q.get('away')||'')}`);
+   app.innerHTML=hero('Watch',d.available?'Live match stream':'No live match stream right now — channel fallback below.')+streamList(d.available?d.streams:(d.channelStreams||d.streams))}
+  else if(view=='scorers'){const sel=await leagueSelect();const [s,l]=await Promise.all([api('/api/sports/scorers?league='+league),api('/api/sports/leaders?league='+league)]);
+   app.innerHTML=hero('Top scorers',esc(s.name))+`<div class="toolbar">${sel}</div><div class="card"><table><tr><th>#</th><th>Player</th><th>Team</th><th>Goals</th></tr>${(s.scorers||[]).map(x=>`<tr><td>${x.rank}</td><td>${esc(x.player)}</td><td>${esc(x.team||'')}</td><td><b>${esc(x.display||x.value)}</b></td></tr>`).join('')}</table></div>
+   <h2>Leaders</h2><div class="grid">${(l.categories||[]).map(c=>`<div class="card"><h3>${esc(c.label||c.name)}</h3>${(c.leaders||[]).slice(0,5).map(x=>`<div class="row"><span>${esc(x.player)}</span><b>${esc(x.display||x.value)}</b></div>`).join('')}</div>`).join('')}</div>`}
+  else if(view=='centre'){const d=await api('/api/sports/centre/live');app.innerHTML=hero('Match Centre Live',d.count+' matches across leagues.')+(d.groups||[]).map(g=>`<h2>${esc(g.league?.name||g.league||'League')}</h2>`+list(g.matches,'No matches.')).join('')}
+  else if(parts[0]=='centre-match'){const id=parts[1];const [m,e,l,s,h,st]=await Promise.all([api(`/api/sports/centre/match/${id}`),api(`/api/sports/centre/match/${id}/events`),api(`/api/sports/centre/match/${id}/lineups`),api(`/api/sports/centre/match/${id}/stats`),api(`/api/sports/centre/match/${id}/h2h`),api(`/api/sports/centre/match/${id}/streams`)]);
+   app.innerHTML=hero('Centre match','Events, lineups, stats, H2H and streams.')+streamList(st.available?st.streams:st.channelStreams)+`<pre>${esc(JSON.stringify({match:m.match,events:e,lineups:l,stats:s,h2h:h},null,2).slice(0,12000))}</pre>`}
+  else if(view=='streams'){const [a,b]=await Promise.all([api('/api/sports/streams'),api('/api/sports/streams/live')]);
+   app.innerHTML=hero('Streams',a.withStreams? a.withStreams+' events with streams':'No match stream live right now — probed channels below.')+
+   (a.channelStreams?streamList(a.channelStreams):'')+`<h2>Events</h2><div class="grid">${(a.events||[]).map(e=>`<div class="card"><h3>${esc(e.home||e.homeTeam?.name||'')} vs ${esc(e.away||e.awayTeam?.name||'')}</h3><p class="muted">${esc(e.league||'')} · ${esc(e.date||e.status||'')}</p><button onclick="location.hash='#/stream/${encodeURIComponent(e.id)}'">Streams</button> <button class="ghost" onclick="location.hash='#/centre-match/${e.id}'">Centre</button></div>`).join('')||'<div class="empty">No stream events.</div>'}</div><p class="muted">Live endpoint count: ${b.count}</p>`}
+  else if(parts[0]=='stream'){const d=await api('/api/sports/streams/'+encodeURIComponent(parts[1]));app.innerHTML=hero('Match streams',d.available?'Available':'Unavailable right now — channel fallback.')+streamList(d.available?d.streams:d.channelStreams)}
+  else if(view=='channels'){const qq=q.get('q')||'';const d=qq?await api('/api/sports/channels/search?q='+encodeURIComponent(qq)):await api('/api/sports/channels?limit=100');
+   app.innerHTML=hero('Sports channels',d.count+' channels')+`<form class="toolbar" onsubmit="event.preventDefault();location.hash='#/channels?q='+encodeURIComponent(this.q.value)"><input name="q" placeholder="Search beIN, SuperSport, Sky…" value="${esc(qq)}"><button>Search</button></form>
+   <div class="grid">${(d.channels||[]).map(c=>`<div class="card"><h3>${esc(c.name)}</h3><p class="muted">${esc(c.country||'')} ${esc(c.format||'')}</p><button onclick="location.hash='#/channel/${c.id}'">Watch</button></div>`).join('')||'<div class="empty">No channels found.</div>'}</div>`}
+  else if(parts[0]=='channel'){const d=await api(`/api/sports/channels/${parts[1]}/stream`);app.innerHTML=hero(esc(d.channel.name),d.note)+streamList([{name:d.channel.name,url:d.stream,alive:d.channel.alive}])}
+  else if(view=='search'){const qq=q.get('q')||'arsenal';const d=await api('/api/sports/search?q='+encodeURIComponent(qq));
+   app.innerHTML=hero('Search','Teams, players, leagues.')+`<form class="toolbar" onsubmit="event.preventDefault();location.hash='#/search?q='+encodeURIComponent(this.q.value)"><input name="q" value="${esc(qq)}"><button>Search</button></form>
+   <div class="grid">${d.results.map(r=>`<div class="card"><div class="team">${r.logo?`<img src="${esc(r.logo)}">`:''}<h3>${esc(r.name)}</h3></div><p class="muted">${esc(r.type)} · ${esc(r.subtitle||r.sport||'')}</p>${r.type=='team'&&r.id?`<button onclick="league='${r.league||'eng.1'}';location.hash='#/team/${r.id}'">Open team</button>`:''}</div>`).join('')||'<div class="empty">No results.</div>'}</div>`}
+  else if(view=='more'){const sports=[['basketball','nba','NBA'],['football','nfl','NFL'],['baseball','mlb','MLB'],['hockey','nhl','NHL'],['mma','ufc','UFC']];
+   let html=hero('More sports','NBA, NFL, MLB, NHL, UFC — live, fixtures, results.');
+   for(const [sp,lg,name] of sports){for(const kind of ['live','fixtures','results']){try{const d=await api(`/api/sports/${sp}/${lg}/${kind}`);html+=`<h2>${name} ${kind} (${d.count})</h2>`+list((d.matches||[]).slice(0,6),'None right now.')}catch(e){html+=`<div class="empty">${name} ${kind}: ${esc(e.message)}</div>`}}}
+   app.innerHTML=html}
+  else if(view=='api'){const d=await api('/api/sports');app.innerHTML=hero('API Proof','Every endpoint this site uses, live from Bera Sports API.')+`<div class="card"><h3>${esc(d.name)}</h3><p class="muted">${esc(d.coverage)}</p><pre>${esc(d.endpoints.join('\n'))}</pre></div>`}
+  else app.innerHTML=hero('Not found','')+'<div class="empty">Page not found.</div>';
+ }catch(e){app.innerHTML=hero('Something failed','')+`<div class="empty">${esc(e.message)}<br><br><button onclick="render()">Retry</button></div>`}
+}
+window.render=render;addEventListener('hashchange',render);render();
+</script></body></html>
