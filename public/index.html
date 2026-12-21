@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial;background:#070b14;color:#eef2ff}
 a{color:inherit;text-decoration:none}header{position:sticky;top:0;z-index:9;background:rgba(7,11,20,.92);backdrop-filter:blur(12px);border-bottom:1px solid #1e293b}
 .nav{max-width:1180px;margin:auto;display:flex;gap:18px;align-items:center;padding:14px 18px}.logo{font-weight:900;font-size:22px}.logo b{color:#e11d48}
-.nav nav{display:flex;gap:14px;overflow:auto;font-size:14px;color:#cbd5e1}.nav nav a{white-space:nowrap;cursor:pointer}.nav nav a.on{color:#fff;border-bottom:2px solid #e11d48}
+.nav nav{display:flex;gap:14px;overflow:auto;scrollbar-width:none;font-size:14px;color:#cbd5e1}.nav nav a{white-space:nowrap;cursor:pointer}.nav nav a.on{color:#fff;border-bottom:2px solid #e11d48}
 main{max-width:1180px;margin:auto;padding:22px 18px 90px}.hero{padding:34px 0 18px}.hero h1{font-size:clamp(34px,6vw,64px);line-height:1;margin:0}.hero p{color:#94a3b8;max-width:680px}
 .pill{display:inline-block;background:#111827;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-size:12px;color:#cbd5e1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:16px}
@@ -33,9 +33,9 @@ function nav(cur){document.getElementById('nav').innerHTML=views.map(v=>`<a clas
 function hero(t,s){return `<section class="hero"><span class="pill">● Bera Sports API · Premium</span><h1>${t}</h1><p>${s}</p></section>`}
 function matchCard(m){const h=m.homeTeam||m.home||{},a=m.awayTeam||m.away||{};
  const hn=h.name||m.homeName||'Home',an=a.name||m.awayName||'Away';
- return `<article class="card"><div class="row"><span class="muted">${esc(m.league||'Football')}</span><span class="${m.live?'live':'muted'}">${m.live?'● LIVE '+esc(m.minute||m.status||''):esc(m.status||m.date||'')}</span></div>
- <div class="row" style="margin:14px 0"><div class="team">${h.logo?`<img src="${esc(h.logo)}">`:''}<b>${esc(hn)}</b></div><span class="score">${esc(m.homeScore??h.score??'-')}</span></div>
- <div class="row"><div class="team">${a.logo?`<img src="${esc(a.logo)}">`:''}<b>${esc(an)}</b></div><span class="score">${esc(m.awayScore??a.score??'-')}</span></div>
+ return `<article class="card"><div class="row"><span class="muted">${esc(m.league||'Football')}</span><span class="${m.live?'live':'muted'}">${m.live?'● LIVE '+esc(m.minute||m.status?.clock||m.status?.shortDetail||''):esc(m.status?.shortDetail||m.status?.detail||m.status||m.date||'')}</span></div>
+ <div class="row" style="margin:14px 0"><div class="team">${h.logo?`<img src="${esc(h.logo)}">`:''}<b>${esc(hn)}</b></div><span class="score">${m.finished||m.live?esc(m.homeScore??h.score??'-'):'-'}</span></div>
+ <div class="row"><div class="team">${a.logo?`<img src="${esc(a.logo)}">`:''}<b>${esc(an)}</b></div><span class="score">${m.finished||m.live?esc(m.awayScore??a.score??'-'):'-'}</span></div>
  <div class="toolbar"><button onclick="location.hash='#/match/${m.id}?league=${league}&home=${encodeURIComponent(hn)}&away=${encodeURIComponent(an)}'">Match centre</button>
  <button class="ghost" onclick="location.hash='#/watch/${m.id}?home=${encodeURIComponent(hn)}&away=${encodeURIComponent(an)}'">Watch</button></div></article>`}
 function list(matches,empty){return matches&&matches.length?`<div class="grid">${matches.map(matchCard).join('')}</div>`:`<div class="empty">${empty}</div>`}
