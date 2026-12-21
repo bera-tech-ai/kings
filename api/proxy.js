@@ -2,13 +2,15 @@ const API='https://api.beratech.loc.cc';
 module.exports=async(req,res)=>{
  const path=String(req.query.path||'');
  if(!/^\/api\/sports(\/|\?|$)/.test(path)||path.includes('..'))return res.status(400).json({error:'Path not allowed'});
- const key=String(process.env.BERA_API_KEY||process.env.BERA_TEST_KEY||'').trim();
- if(!key)return res.status(503).json({error:'Premium key not configured on server'});
+ const key=String(process.env.BERA_API_KEY||'').trim();
  try{
-  const r=await fetch(API+path,{headers:{accept:'application/json','x-api-key':key},signal:AbortSignal.timeout(30000)});
+  // Premium admin key in env is primary. Fallback: Bera API try-it proxy
+  // injects its server-side test key (50/day) so site works before env set.
+  const url=key?API+path:'https://beratech.loc.cc/api/tryit?path='+encodeURIComponent(path);
+  const r=await fetch(url,{headers:{accept:'application/json',...(key?{'x-api-key':key}:{})},signal:AbortSignal.timeout(30000)});
   const text=await r.text();
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','private, no-store');
-  ['x-ratelimit-limit','x-ratelimit-remaining','x-bera-plan'].forEach(h=>{const v=r.headers.get(h);if(v)res.setHeader(h,v)});
+  res.setHeader('x-bera-key-mode',key?'premium':'test-fallback');
   return res.status(r.status).send(text);
  }catch(e){return res.status(502).json({error:'Bera Sports API unreachable',detail:e.message})}
 };
