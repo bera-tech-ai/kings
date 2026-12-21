@@ -216,14 +216,15 @@ function grouped(matches,empty){
   ${list.map(matchRow).join('')}</section>`).join('');
 }
 async function getLeagues(){
- if(!leaguesCache){try{leaguesCache=(await api('/api/sports/leagues',3600000)).leagues||[]}catch(e){leaguesCache=[]}}
+ if(!leaguesCache){try{leaguesCache=(await api('/api/sports/countries','/api/sports/categories?country=ESP','/api/sports/leagues',3600000)).leagues||[]}catch(e){leaguesCache=[]}}
  return leaguesCache;
 }
 async function renderSide(){
  const leagues=await getLeagues();
- document.getElementById('side').innerHTML=`<h3>Leagues</h3>
+ const byCountry={};for(const l of leagues){const c=l.country?.name||'Other';(byCountry[c]=byCountry[c]||{flag:l.country?.flag||'⚽',items:[]}).items.push(l)}
+ document.getElementById('side').innerHTML=`<h3>Countries</h3>
   <div class="lg ${league=='all'?'on':''}" onclick="setLeague('all')"><span class="flag">🌍</span><span class="n">All leagues</span></div>
-  ${leagues.map(l=>`<div class="lg ${l.slug==league?'on':''}" onclick="setLeague('${l.slug}')"><span class="flag">${flagFor(l.slug)}</span><span class="n">${esc(l.name)}</span></div>`).join('')}
+  ${Object.entries(byCountry).map(([c,g])=>`<h3>${g.flag} ${esc(c)}</h3>${g.items.map(l=>`<div class="lg ${l.slug==league?'on':''}" onclick="setLeague('${l.slug}')"><span class="flag">${g.flag}</span><span class="n">${esc(l.name)}</span></div>`).join('')}`).join('')}
   <h3>Watch</h3>
   <div class="lg" onclick="location.hash='#/streams'"><span class="flag">▶</span><span class="n">Match streams</span></div>
   <div class="lg" onclick="location.hash='#/channels'"><span class="flag">▣</span><span class="n">Sports TV · 559</span></div>
@@ -497,7 +498,7 @@ async function viewVideos(kind){
 }
 async function viewApi(){
  app.innerHTML=`<h1 class="page">API proof</h1><p class="sub">Every Bera Sports endpoint, tested live through this site.</p><div id="v">${skelGroups(1,8)}</div>`;
- const tests=['/api/sports/','/api/sports/live','/api/sports/fixtures','/api/sports/results','/api/sports/leagues','/api/sports/standings?league=eng.1','/api/sports/teams?league=eng.1','/api/sports/scorers?league=eng.1','/api/sports/leaders?league=eng.1','/api/sports/search?q=Arsenal','/api/sports/centre/live','/api/sports/channels','/api/sports/channels/search?q=beIN','/api/sports/streams','/api/sports/streams/live','/api/sports/news?league=eng.1','/api/sports/highlights?league=eng.1','/api/sports/replays?league=eng.1','/api/sports/basketball/nba/fixtures','/api/sports/football/nfl/fixtures','/api/sports/baseball/mlb/fixtures','/api/sports/hockey/nhl/fixtures','/api/sports/mma/ufc/fixtures'];
+ const tests=['/api/sports/','/api/sports/live','/api/sports/fixtures','/api/sports/results','/api/sports/countries','/api/sports/categories?country=ESP','/api/sports/leagues','/api/sports/standings?league=eng.1','/api/sports/teams?league=eng.1','/api/sports/scorers?league=eng.1','/api/sports/leaders?league=eng.1','/api/sports/search?q=Arsenal','/api/sports/centre/live','/api/sports/channels','/api/sports/channels/search?q=beIN','/api/sports/streams','/api/sports/streams/live','/api/sports/news?league=eng.1','/api/sports/highlights?league=eng.1','/api/sports/replays?league=eng.1','/api/sports/basketball/nba/fixtures','/api/sports/football/nfl/fixtures','/api/sports/baseball/mlb/fixtures','/api/sports/hockey/nhl/fixtures','/api/sports/mma/ufc/fixtures'];
  const rows=await Promise.all(tests.map(async p=>{const t0=performance.now();
   try{const d=await api(p,0);return `<tr><td><code>GET ${esc(p)}</code></td><td class="ok">200 ✓</td><td>${Math.round(performance.now()-t0)}ms</td><td>${esc(d.count??d.returned??'')}</td></tr>`}
   catch(e){return `<tr><td><code>GET ${esc(p)}</code></td><td class="bad">${esc(e.message)}</td><td>${Math.round(performance.now()-t0)}ms</td><td></td></tr>`}}));
