@@ -140,7 +140,7 @@ function matchCard(m){
   <div class="mtop"><span class="league">${esc(m.league||'Football')}</span><span class="when ${live?'live':ft?'ft':''}">${when}</span></div>
   ${teamSide({...h,score:live||ft?(h.score??m.homeScore):null},hn)}
   ${teamSide({...a,score:live||ft?(a.score??m.awayScore):null},an)}
-  ${(m.venue?.name||m.broadcasts?.length)?`<div class="meta">${m.venue?.name?`<span>⌖ ${esc(m.venue.name)}${m.venue.city?', '+esc(m.venue.city):''}</span>`:''}${m.broadcasts?.length?`<span>▣ ${esc(m.broadcasts.join(' · '))}</span>`:''}</div>`:''}
+  ${(m.venue?.name||m.broadcasts?.length)?`<div class="meta">${m.venue?.name?`<span>⌖ ${esc(m.venue.name)}${m.venue.city?', '+esc(m.venue.city):''}</span>`:''}${m.broadcasts?.length?`<span>▣ ${esc(m.broadcasts.join(' · '))}</span>`:''}${h.form?`<span>Form ${esc(h.form)} · ${esc(a.form||'')}</span>`:''}</div>`:''}
   <div class="actions"><button class="btn" onclick="location.hash='${link}'">Match centre</button>
   <button class="btn ghost" onclick="location.hash='#/watch/${id}?home=${encodeURIComponent(hn)}&away=${encodeURIComponent(an)}'">▶ Watch</button></div></article>`;
 }
