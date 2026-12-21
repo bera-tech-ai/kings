@@ -1,6 +1,6 @@
 const API='https://api.beratech.loc.cc';
 module.exports=async(req,res)=>{
- const path=String(req.query.path||'');
+ let path=String(req.query.path||''); if(path==='/api/sports')path='/api/sports/';
  if(!/^\/api\/sports(\/|\?|$)/.test(path)||path.includes('..'))return res.status(400).json({error:'Path not allowed'});
  const key=String(process.env.BERA_API_KEY||'').trim();
  try{
